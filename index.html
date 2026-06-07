@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DompetKu</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --blue:#0066FF;--blue-dark:#0047CC;--blue-light:#EBF2FF;
+  --green:#00C853;--red:#FF3B30;--yellow:#FFB800;
+  --text:#0F172A;--sub:#64748B;--border:#E2E8F0;
+  --bg:#F1F5F9;--card:#FFFFFF;--radius:20px;
+}
+html,body{height:100%;overflow:hidden;background:#0066FF}
+body{font-family:'Plus Jakarta Sans',sans-serif;display:flex;justify-content:center;align-items:center}
+
+.phone{
+  width:min(390px,100vw);
+  height:min(844px,100vh);
+  background:var(--bg);
+  border-radius:clamp(0px,40px,40px);
+  overflow:hidden;
+  position:relative;
+  box-shadow:0 40px 100px rgba(0,0,0,0.4);
+  display:flex;
+  flex-direction:column;
+}
+
+/* LOADING */
+#loadingScreen{position:absolute;inset:0;background:linear-gradient(160deg,#0066FF,#003D99);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:14px;transition:opacity 0.4s}
+.load-logo{width:72px;height:72px;background:rgba(255,255,255,0.15);border-radius:24px;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.25)}
+.load-text{color:#fff;font-size:24px;font-weight:800}
+.load-sub{color:rgba(255,255,255,0.6);font-size:13px}
+.load-spinner{width:30px;height:30px;border:3px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* PAGES - KEY FIX: flex column, no absolute overlap */
+.page{
+  display:none;
+  flex-direction:column;
+  width:100%;
+  height:100%;
+  background:var(--bg);
+  position:absolute;
+  inset:0;
+}
+.page.active{display:flex}
+
+/* SCROLLABLE AREA */
+.scroll-area{
+  flex:1;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:85px;
+}
+.scroll-area::-webkit-scrollbar{display:none}
+
+/* AUTH */
+.auth-page{background:linear-gradient(160deg,#0066FF,#003D99);align-items:center;justify-content:center;padding:28px}
+.auth-logo{margin-bottom:24px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.auth-logo-icon{width:68px;height:68px;background:rgba(255,255,255,0.15);border-radius:22px;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.2)}
+.auth-logo-text{color:#fff;font-size:26px;font-weight:800}
+.auth-logo-sub{color:rgba(255,255,255,0.6);font-size:12px;font-weight:500}
+.auth-card{background:rgba(255,255,255,0.1);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.2);border-radius:28px;padding:24px;width:100%}
+.auth-title{color:#fff;font-size:19px;font-weight:800;margin-bottom:3px}
+.auth-sub{color:rgba(255,255,255,0.6);font-size:13px;margin-bottom:20px}
+.form-group{margin-bottom:12px}
+.form-label{color:rgba(255,255,255,0.75);font-size:11px;font-weight:700;margin-bottom:5px;display:block;letter-spacing:0.5px}
+.form-input{width:100%;padding:13px 15px;border-radius:13px;background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.2);color:#fff;font-family:inherit;font-size:15px;font-weight:500;outline:none;transition:border-color 0.2s}
+.form-input::placeholder{color:rgba(255,255,255,0.35)}
+.form-input:focus{border-color:rgba(255,255,255,0.6)}
+.id-hint{color:rgba(255,255,255,0.45);font-size:11px;margin-top:4px}
+.btn-white{width:100%;padding:14px;border-radius:14px;background:#fff;color:var(--blue);font-family:inherit;font-size:15px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.15);margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-white:active{opacity:0.9}
+.auth-switch{color:rgba(255,255,255,0.6);font-size:13px;text-align:center;margin-top:14px}
+.auth-switch span{color:#fff;font-weight:700;cursor:pointer;text-decoration:underline}
+.auth-error{background:rgba(255,59,48,0.2);border:1px solid rgba(255,59,48,0.4);border-radius:10px;padding:10px 14px;color:#FFD0CD;font-size:12px;font-weight:500;margin-bottom:12px;display:none}
+.auth-error.show{display:block}
+
+/* HOME HEADER */
+.home-header{
+  background:linear-gradient(135deg,#0066FF,#0047CC);
+  padding:44px 22px 24px;
+  position:relative;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.home-header::before{content:'';position:absolute;width:200px;height:200px;background:rgba(255,255,255,0.06);border-radius:50%;top:-70px;right:-40px;pointer-events:none}
+.home-header::after{content:'';position:absolute;width:150px;height:150px;background:rgba(255,255,255,0.04);border-radius:50%;bottom:10px;left:-30px;pointer-events:none}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;position:relative;z-index:1}
+.header-greet{color:rgba(255,255,255,0.65);font-size:12px;font-weight:500}
+.header-name{color:#fff;font-size:17px;font-weight:700;margin-top:2px}
+.header-id{color:rgba(255,255,255,0.5);font-size:11px;margin-top:1px}
+.avatar-btn{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.25);cursor:pointer;flex-shrink:0}
+.balance-lbl{color:rgba(255,255,255,0.65);font-size:12px;font-weight:500;margin-bottom:5px;position:relative;z-index:1}
+.balance-num{color:#fff;font-size:30px;font-weight:800;letter-spacing:-0.5px;position:relative;z-index:1;transition:color 0.3s}
+.balance-num.pop{color:#7EFFA8}
+
+/* QA CARD - overlaps header */
+.qa-wrap{padding:12px 14px 0;margin-top:0;position:relative;z-index:5;flex-shrink:0}
+.qa-card{background:#fff;border-radius:20px;padding:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;box-shadow:0 8px 30px rgba(0,0,0,0.12)}
+.qa-btn{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.qa-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;transition:transform 0.15s}
+.qa-icon:active{transform:scale(0.88)}
+.qa-icon.c1{background:#EBF2FF}.qa-icon.c2{background:#E8F8EE}.qa-icon.c3{background:#FFF4E5}.qa-icon.c4{background:#F0EDFF}
+.qa-lbl{font-size:10px;font-weight:700;color:var(--sub);text-align:center;line-height:1.2}
+
+/* SECTION */
+.sec{padding:18px 16px 0}
+.sec-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sec-title{font-size:14px;font-weight:800;color:var(--text)}
+.sec-link{font-size:12px;font-weight:600;color:var(--blue);cursor:pointer}
+
+/* TX */
+.tx-list{padding:0 14px 16px;display:flex;flex-direction:column;gap:10px}
+.tx-empty{text-align:center;padding:36px 20px;color:var(--sub);font-size:13px;line-height:1.8}
+.tx-item{background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+.tx-ico{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tx-ico.in{background:#E8F8EE}.tx-ico.out{background:#FFF0F0}.tx-ico.topup{background:#EBF2FF}
+.tx-info{flex:1;min-width:0}
+.tx-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-time{font-size:11px;color:var(--sub);margin-top:2px}
+.tx-amt{font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.tx-amt.in{color:var(--green)}.tx-amt.out{color:var(--red)}.tx-amt.topup{color:var(--blue)}
+
+/* PAGE HEADER */
+.page-header{background:#fff;padding:48px 18px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.back-btn{width:36px;height:36px;border-radius:11px;background:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.page-title{font-size:16px;font-weight:800;color:var(--text)}
+
+/* TRANSFER */
+.tf-body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.box-card{background:#fff;border-radius:16px;padding:15px;box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+.box-label{font-size:11px;font-weight:700;color:var(--sub);margin-bottom:9px;letter-spacing:0.4px}
+.search-row{display:flex;gap:8px}
+.search-input{flex:1;padding:11px 13px;border-radius:11px;border:2px solid var(--border);font-family:inherit;font-size:14px;font-weight:500;color:var(--text);outline:none;background:var(--bg);transition:border-color 0.2s}
+.search-input:focus{border-color:var(--blue);background:#fff}
+.search-btn{padding:11px 15px;border-radius:11px;background:var(--blue);color:#fff;font-family:inherit;font-size:13px;font-weight:700;border:none;cursor:pointer}
+.found-user{background:var(--blue-light);border-radius:12px;padding:12px 14px;margin-top:10px;display:none;align-items:center;gap:10px;border:2px solid rgba(0,102,255,0.15)}
+.found-user.show{display:flex}
+.found-avatar{width:38px;height:38px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;flex-shrink:0}
+.found-name{font-size:13px;font-weight:700;color:var(--text)}
+.found-id-txt{font-size:11px;color:var(--sub);margin-top:1px}
+.not-found{background:#FFF0F0;border-radius:12px;padding:10px 14px;margin-top:10px;color:var(--red);font-size:13px;font-weight:600;display:none;border:2px solid rgba(255,59,48,0.15)}
+.not-found.show{display:block}
+.amt-input{width:100%;padding:13px 14px;border-radius:11px;border:2px solid var(--border);font-family:inherit;font-size:22px;font-weight:800;color:var(--text);outline:none;transition:border-color 0.2s}
+.amt-input:focus{border-color:var(--blue)}
+.chip-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.chip{padding:6px 12px;border-radius:20px;border:2px solid var(--border);font-size:12px;font-weight:600;cursor:pointer;color:var(--sub);background:var(--bg);transition:all 0.15s}
+.chip:active,.chip.sel{border-color:var(--blue);background:var(--blue-light);color:var(--blue)}
+.note-input{width:100%;padding:10px 12px;border-radius:11px;border:2px solid var(--border);font-family:inherit;font-size:13px;color:var(--text);outline:none;resize:none;height:64px;transition:border-color 0.2s}
+.note-input:focus{border-color:var(--blue)}
+.btn-blue{width:100%;padding:14px;border-radius:14px;background:linear-gradient(135deg,#0066FF,#0047CC);color:#fff;font-family:inherit;font-size:15px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(0,102,255,0.3);display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-blue:active{opacity:0.9}
+.btn-blue:disabled{background:#CBD5E1;box-shadow:none;cursor:not-allowed}
+
+/* TOPUP MODAL */
+.modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:flex-end;z-index:200;opacity:0;pointer-events:none;transition:opacity 0.25s}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal-sheet{background:#fff;border-radius:26px 26px 0 0;padding:20px 18px 36px;width:100%;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.4,0,0.2,1)}
+.modal-overlay.show .modal-sheet{transform:translateY(0)}
+.modal-handle{width:34px;height:4px;background:#E2E8F0;border-radius:2px;margin:0 auto 16px}
+.modal-title{font-size:16px;font-weight:800;color:var(--text);margin-bottom:3px}
+.modal-sub{font-size:12px;color:var(--sub);margin-bottom:16px}
+.topup-input{width:100%;padding:13px 14px;border-radius:13px;border:2px solid var(--border);font-family:inherit;font-size:22px;font-weight:800;color:var(--text);outline:none;transition:border-color 0.2s;margin-bottom:10px}
+.topup-input:focus{border-color:var(--blue)}
+
+/* SUCCESS OVERLAY */
+.success-overlay{position:absolute;inset:0;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:300;padding:32px}
+.success-overlay.show{display:flex}
+.success-check{width:96px;height:96px;margin-bottom:20px;animation:popIn 0.5s cubic-bezier(0.34,1.56,0.64,1)}
+@keyframes popIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.success-label{font-size:13px;font-weight:700;color:var(--sub);letter-spacing:0.3px;margin-bottom:6px}
+.success-title{font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px;text-align:center}
+.success-amount{font-size:36px;font-weight:800;color:var(--blue);margin-bottom:20px}
+.success-detail{background:var(--bg);border-radius:16px;padding:16px;width:100%;margin-bottom:24px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.detail-row:last-child{border-bottom:none}
+.detail-key{font-size:12px;color:var(--sub);font-weight:500}
+.detail-val{font-size:13px;color:var(--text);font-weight:700;text-align:right;max-width:180px;word-break:break-all}
+.detail-val.green{color:var(--green)}
+.detail-val.blue{color:var(--blue)}
+
+/* HISTORY */
+.hist-body{padding:14px;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.hist-body::-webkit-scrollbar{display:none}
+.hist-filter{display:flex;gap:7px;margin-bottom:12px;overflow-x:auto;padding-bottom:3px}
+.hist-filter::-webkit-scrollbar{display:none}
+.filter-btn{padding:7px 14px;border-radius:20px;border:2px solid var(--border);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;background:#fff;color:var(--sub);flex-shrink:0}
+.filter-btn.active{border-color:var(--blue);background:var(--blue-light);color:var(--blue)}
+
+/* NOTIF */
+.notif-list-wrap{padding:14px;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.notif-list-wrap::-webkit-scrollbar{display:none}
+.notif-item{background:#fff;border-radius:13px;padding:13px 14px;display:flex;gap:11px;margin-bottom:9px;box-shadow:0 2px 6px rgba(0,0,0,0.05);position:relative}
+.notif-item.unread::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--blue);position:absolute;top:13px;right:13px}
+.notif-ico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.notif-title{font-size:12px;font-weight:700;color:var(--text)}
+.notif-msg{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.4}
+.notif-time{font-size:10px;color:#CBD5E1;margin-top:3px}
+
+/* PROFILE */
+.profile-header{background:linear-gradient(135deg,#0066FF,#0047CC);padding:48px 22px 26px;display:flex;flex-direction:column;align-items:center;gap:10px;flex-shrink:0}
+.profile-av{width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;border:3px solid rgba(255,255,255,0.3);font-size:26px;color:#fff;font-weight:800}
+.profile-name{color:#fff;font-size:18px;font-weight:800}
+.profile-id-badge{background:rgba(255,255,255,0.15);border-radius:20px;padding:5px 13px;color:rgba(255,255,255,0.85);font-size:12px;font-weight:600}
+.profile-bal{color:rgba(255,255,255,0.65);font-size:13px}
+.profile-bal span{color:#fff;font-weight:700}
+.profile-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:90px}
+.profile-scroll::-webkit-scrollbar{display:none}
+.profile-menu{background:#fff;border-radius:18px;margin:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+.menu-item{padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);cursor:pointer}
+.menu-item:last-child{border-bottom:none}
+.menu-item:active{background:var(--bg)}
+.menu-ico{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.menu-txt{font-size:13px;font-weight:600;color:var(--text);flex:1}
+.logout-btn{margin:0 14px 24px;width:calc(100% - 28px);padding:14px;border-radius:14px;background:#FFF0F0;color:var(--red);font-family:inherit;font-size:14px;font-weight:700;border:2px solid rgba(255,59,48,0.15);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.logout-btn:active{background:#FFE0DF}
+
+/* BOTTOM NAV */
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:flex;padding:8px 6px 18px;z-index:100;box-shadow:0 -4px 16px rgba(0,0,0,0.06)}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:5px 3px;border-radius:10px;position:relative}
+.nav-item:active{background:var(--bg)}
+.nav-lbl{font-size:10px;font-weight:600;color:#94A3B8;transition:color 0.2s}
+.nav-item.active .nav-lbl{color:var(--blue)}
+.nav-dot{width:4px;height:4px;border-radius:50%;background:var(--blue);position:absolute;bottom:1px;opacity:0}
+.nav-item.active .nav-dot{opacity:1}
+.nav-badge{position:absolute;top:-1px;right:10px;background:var(--red);color:#fff;font-size:9px;font-weight:700;min-width:15px;height:15px;border-radius:8px;display:none;align-items:center;justify-content:center;padding:0 3px}
+.nav-badge.show{display:flex}
+
+/* TOAST */
+.toast{position:absolute;top:54px;left:10px;right:10px;background:#1E293B;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;z-index:999;transform:translateY(-130px);transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 8px 28px rgba(0,0,0,0.25)}
+.toast.show{transform:translateY(0)}
+.toast-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.toast-title{font-size:12px;font-weight:700;color:#fff}
+.toast-msg{font-size:11px;color:rgba(255,255,255,0.6);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="phone" id="app">
+
+  <!-- NOTIF SOUND -->
+  <audio id="notifSound" preload="auto">
+    <source src="https://files.catbox.moe/pilo8z.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- LOADING -->
+  <div id="loadingScreen">
+    <div class="load-logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <rect x="3" y="7" width="28" height="20" rx="4" stroke="white" stroke-width="2.5"/>
+        <path d="M3 13h28" stroke="white" stroke-width="2.5"/>
+        <circle cx="9" cy="21" r="2" fill="white"/>
+        <rect x="15" y="19.5" width="10" height="3" rx="1.5" fill="white"/>
+      </svg>
+    </div>
+    <div class="load-text">DompetKu</div>
+    <div class="load-sub">Menghubungkan ke server...</div>
+    <div class="load-spinner"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">
+    <div class="toast-ico" id="toastIco"></div>
+    <div><div class="toast-title" id="toastTitle"></div><div class="toast-msg" id="toastMsg"></div></div>
+  </div>
+
+  <!-- SUCCESS OVERLAY -->
+  <div class="success-overlay" id="successOverlay">
+    <div id="successCheck" class="success-check"></div>
+    <div class="success-label" id="successLabel">TRANSFER BERHASIL</div>
+    <div class="success-title" id="successTitle">Terkirim!</div>
+    <div class="success-amount" id="successAmount"></div>
+    <div class="success-detail" id="successDetail"></div>
+    <button class="btn-blue" style="width:100%;max-width:300px" onclick="closeSuccess()">Kembali ke Beranda</button>
+  </div>
+
+  <!-- TOPUP MODAL -->
+  <div class="modal-overlay" id="topupModal" onclick="closeTopupModal(event)">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Isi Saldo</div>
+      <div class="modal-sub">Masukkan nominal atau pilih cepat</div>
+      <input class="topup-input" id="topupVal" type="number" placeholder="Rp 0" min="0">
+      <div class="chip-row" style="margin-bottom:16px">
+        <div class="chip" onclick="setTopupVal(50000)">50rb</div>
+        <div class="chip" onclick="setTopupVal(100000)">100rb</div>
+        <div class="chip" onclick="setTopupVal(500000)">500rb</div>
+        <div class="chip" onclick="setTopupVal(1000000)">1jt</div>
+        <div class="chip" onclick="setTopupVal(10000000)">10jt</div>
+        <div class="chip" onclick="setTopupVal(100000000)">100jt</div>
+        <div class="chip" onclick="setTopupVal(1000000000)">1M</div>
+        <div class="chip" onclick="setTopupVal(1000000000000)">1 TRILIUN</div>
+      </div>
+      <button class="btn-blue" id="topupBtn" onclick="doTopup()">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>
+        Tambah Saldo
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== LOGIN ===== -->
+  <div class="page auth-page active" id="pageLogin">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+          <rect x="3" y="7" width="28" height="20" rx="4" stroke="white" stroke-width="2.5"/>
+          <path d="M3 13h28" stroke="white" stroke-width="2.5"/>
+          <circle cx="9" cy="21" r="2" fill="white"/>
+          <rect x="15" y="19.5" width="10" height="3" rx="1.5" fill="white"/>
+        </svg>
+      </div>
+      <div class="auth-logo-text">DompetKu</div>
+      <div class="auth-logo-sub">Dompet Digital</div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-title">Masuk</div>
+      <div class="auth-sub">Masukkan ID dan PIN kamu</div>
+      <div class="auth-error" id="loginErr"></div>
+      <div class="form-group">
+        <label class="form-label">ID PENGGUNA</label>
+        <input class="form-input" id="loginId" type="text" placeholder="Contoh: budi123" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">PIN</label>
+        <input class="form-input" id="loginPin" type="password" placeholder="••••••" maxlength="6">
+      </div>
+      <button class="btn-white" id="loginBtn" onclick="doLogin()">Masuk</button>
+      <div class="auth-switch">Belum punya akun? <span onclick="showPage('pageRegister')">Daftar sekarang</span></div>
+    </div>
+  </div>
+
+  <!-- ===== REGISTER ===== -->
+  <div class="page auth-page" id="pageRegister">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+          <rect x="3" y="7" width="28" height="20" rx="4" stroke="white" stroke-width="2.5"/>
+          <path d="M3 13h28" stroke="white" stroke-width="2.5"/>
+          <circle cx="9" cy="21" r="2" fill="white"/>
+          <rect x="15" y="19.5" width="10" height="3" rx="1.5" fill="white"/>
+        </svg>
+      </div>
+      <div class="auth-logo-text">DompetKu</div>
+      <div class="auth-logo-sub">Buat Akun Baru</div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-title">Daftar</div>
+      <div class="auth-sub">Buat akun DompetKu baru</div>
+      <div class="auth-error" id="regErr"></div>
+      <div class="form-group">
+        <label class="form-label">NAMA LENGKAP</label>
+        <input class="form-input" id="regName" type="text" placeholder="Nama kamu">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ID PENGGUNA</label>
+        <input class="form-input" id="regId" type="text" placeholder="Min 4 karakter (huruf kecil/angka)" autocomplete="off" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
+        <div class="id-hint">Digunakan untuk menerima transfer</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">PIN (4-6 digit)</label>
+        <input class="form-input" id="regPin" type="password" placeholder="••••••" maxlength="6" inputmode="numeric">
+      </div>
+      <button class="btn-white" id="regBtn" onclick="doRegister()">Buat Akun</button>
+      <div class="auth-switch">Sudah punya akun? <span onclick="showPage('pageLogin')">Masuk</span></div>
+    </div>
+  </div>
+
+  <!-- ===== HOME ===== -->
+  <div class="page" id="pageHome">
+    <!-- Fixed header + qa card -->
+    <div class="home-header">
+      <div class="header-top">
+        <div>
+          <div class="header-greet">Selamat datang 👋</div>
+          <div class="header-name" id="homeUserName">—</div>
+          <div class="header-id" id="homeUserId">—</div>
+        </div>
+        <div class="avatar-btn" onclick="navTo(3)">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <circle cx="10" cy="6.5" r="3.5" stroke="white" stroke-width="2"/>
+            <path d="M3 18c0-3.5 3.1-6 7-6s7 2.5 7 6" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="balance-lbl">Total Saldo</div>
+      <div class="balance-num" id="homeBalance">Rp 0</div>
+    </div>
+
+    <!-- QA card outside header, in scroll -->
+    <div class="scroll-area">
+      <div class="qa-wrap">
+        <div class="qa-card">
+          <div class="qa-btn" onclick="showTopupModal()">
+            <div class="qa-icon c1">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="5" width="18" height="12" rx="2.5" stroke="#0066FF" stroke-width="2"/><path d="M11 8v6M8 11h6" stroke="#0066FF" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <span class="qa-lbl">Isi Saldo</span>
+          </div>
+          <div class="qa-btn" onclick="goTransfer()">
+            <div class="qa-icon c2">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M4 11h14M13 6l5 5-5 5" stroke="#00C853" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span class="qa-lbl">Transfer</span>
+          </div>
+          <div class="qa-btn" onclick="simulateReceive()">
+            <div class="qa-icon c3">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M18 11H4M9 6l-5 5 5 5" stroke="#FFB800" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span class="qa-lbl">Terima</span>
+          </div>
+          <div class="qa-btn" onclick="navTo(1)">
+            <div class="qa-icon c4">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="8" stroke="#7C3AED" stroke-width="2"/><path d="M11 7v4l3 3" stroke="#7C3AED" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <span class="qa-lbl">Riwayat</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-row">
+          <div class="sec-title">Transaksi Terbaru</div>
+          <div class="sec-link" onclick="navTo(1)">Lihat Semua</div>
+        </div>
+      </div>
+      <div class="tx-list" id="homeTxList"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active" id="nav0" onclick="navTo(0)">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2.5 8.5L10 2l7.5 6.5V18a.5.5 0 01-.5.5H4a.5.5 0 01-.5-.5V8.5z" stroke="#0066FF" stroke-width="1.8"/><rect x="7.5" y="12" width="5" height="6.5" rx="1" stroke="#0066FF" stroke-width="1.8"/></svg>
+        <div class="nav-lbl" style="color:var(--blue)">Beranda</div>
+        <div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" id="nav1" onclick="navTo(1)">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h8" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="nav-lbl">Riwayat</div>
+        <div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" id="nav2" onclick="navTo(2)">
+        <div style="position:relative;display:flex;align-items:center;justify-content:center">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2a6 6 0 016 6v3l1.5 2.5H2.5L4 11V8a6 6 0 016-6z" stroke="#94A3B8" stroke-width="1.8"/><path d="M8 15.5a2 2 0 004 0" stroke="#94A3B8" stroke-width="1.8"/></svg>
+          <div class="nav-badge" id="notifBadge"></div>
+        </div>
+        <div class="nav-lbl">Notifikasi</div>
+        <div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" id="nav3" onclick="navTo(3)">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="6.5" r="3" stroke="#94A3B8" stroke-width="1.8"/><path d="M3.5 17.5c0-3 2.9-5.5 6.5-5.5s6.5 2.5 6.5 5.5" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="nav-lbl">Profil</div>
+        <div class="nav-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TRANSFER ===== -->
+  <div class="page" id="pageTransfer">
+    <div class="page-header">
+      <div class="back-btn" onclick="backToHome()">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M12 3l-6 6 6 6" stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="page-title">Transfer</div>
+    </div>
+    <div class="scroll-area">
+      <div class="tf-body">
+        <div class="box-card">
+          <div class="box-label">CARI PENERIMA BY ID</div>
+          <div class="search-row">
+            <input class="search-input" id="tfSearch" placeholder="Masukkan ID pengguna" autocomplete="off" oninput="this.value=this.value.toLowerCase()" onkeydown="if(event.key==='Enter')searchUser()">
+            <button class="search-btn" onclick="searchUser()">Cari</button>
+          </div>
+          <div class="found-user" id="foundUser">
+            <div class="found-avatar" id="foundAvatar"></div>
+            <div><div class="found-name" id="foundName"></div><div class="found-id-txt" id="foundIdTxt"></div></div>
+            <div style="margin-left:auto">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="10" fill="#00C853"/><path d="M6.5 11l3.5 3.5 6-6" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+          <div class="not-found" id="notFound"></div>
+        </div>
+        <div class="box-card">
+          <div class="box-label">NOMINAL TRANSFER</div>
+          <input class="amt-input" id="tfAmount" type="number" placeholder="0" min="0">
+          <div class="chip-row">
+            <div class="chip" onclick="setTfAmt(50000)">50rb</div>
+            <div class="chip" onclick="setTfAmt(100000)">100rb</div>
+            <div class="chip" onclick="setTfAmt(500000)">500rb</div>
+            <div class="chip" onclick="setTfAmt(1000000)">1jt</div>
+            <div class="chip" onclick="setTfAmt(5000000)">5jt</div>
+            <div class="chip" onclick="setTfAmt(10000000)">10jt</div>
+          </div>
+        </div>
+        <div class="box-card">
+          <div class="box-label">CATATAN (OPSIONAL)</div>
+          <textarea class="note-input" id="tfNote" placeholder="Tulis pesan untuk penerima..."></textarea>
+        </div>
+        <button class="btn-blue" id="tfBtn" onclick="doTransfer()">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12M10 4l5 5-5 5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Kirim Transfer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== HISTORY ===== -->
+  <div class="page" id="pageHistory">
+    <div class="page-header">
+      <div class="back-btn" onclick="backToHome()">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M12 3l-6 6 6 6" stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="page-title">Riwayat Transaksi</div>
+    </div>
+    <div class="hist-body">
+      <div class="hist-filter">
+        <button class="filter-btn active" onclick="filterTx('all',this)">Semua</button>
+        <button class="filter-btn" onclick="filterTx('in',this)">Masuk</button>
+        <button class="filter-btn" onclick="filterTx('out',this)">Keluar</button>
+        <button class="filter-btn" onclick="filterTx('topup',this)">Isi Saldo</button>
+      </div>
+      <div id="histList"></div>
+    </div>
+  </div>
+
+  <!-- ===== NOTIF ===== -->
+  <div class="page" id="pageNotif">
+    <div class="page-header">
+      <div class="back-btn" onclick="backToHome()">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M12 3l-6 6 6 6" stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="page-title">Notifikasi</div>
+    </div>
+    <div class="notif-list-wrap" id="notifListWrap"></div>
+  </div>
+
+  <!-- ===== PROFILE ===== -->
+  <div class="page" id="pageProfile">
+    <div class="profile-header">
+      <div class="profile-av" id="profileAv"></div>
+      <div class="profile-name" id="profileName">—</div>
+      <div class="profile-id-badge" id="profileIdBadge">@—</div>
+      <div class="profile-bal">Saldo: <span id="profileBal">Rp 0</span></div>
+    </div>
+    <div class="profile-scroll">
+      <div class="profile-menu">
+        <div class="menu-item" onclick="copyId()">
+          <div class="menu-ico" style="background:#EBF2FF">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="6" y="1.5" width="10" height="12" rx="2" stroke="#0066FF" stroke-width="1.8"/><rect x="2" y="4.5" width="10" height="12" rx="2" stroke="#0066FF" stroke-width="1.8"/></svg>
+          </div>
+          <div class="menu-txt">Salin ID Saya</div>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <div class="menu-item" onclick="refreshData()">
+          <div class="menu-ico" style="background:#E8F8EE">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9a6 6 0 1110.39-3.61" stroke="#00C853" stroke-width="1.8" stroke-linecap="round"/><path d="M13 2v4h-4" stroke="#00C853" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="menu-txt">Refresh Data</div>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M6.5 15H3a1 1 0 01-1-1V3a1 1 0 011-1h3.5" stroke="#FF3B30" stroke-width="1.8" stroke-linecap="round"/><path d="M12 12.5l4-4-4-4M6.5 8.5H16" stroke="#FF3B30" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Keluar
+      </button>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="navTo(0)">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2.5 8.5L10 2l7.5 6.5V18a.5.5 0 01-.5.5H4a.5.5 0 01-.5-.5V8.5z" stroke="#94A3B8" stroke-width="1.8"/><rect x="7.5" y="12" width="5" height="6.5" rx="1" stroke="#94A3B8" stroke-width="1.8"/></svg>
+        <div class="nav-lbl">Beranda</div><div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" onclick="navTo(1)">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h8" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="nav-lbl">Riwayat</div><div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" onclick="navTo(2)">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2a6 6 0 016 6v3l1.5 2.5H2.5L4 11V8a6 6 0 016-6z" stroke="#94A3B8" stroke-width="1.8"/><path d="M8 15.5a2 2 0 004 0" stroke="#94A3B8" stroke-width="1.8"/></svg>
+        <div class="nav-lbl">Notifikasi</div><div class="nav-dot"></div>
+      </div>
+      <div class="nav-item active" onclick="navTo(3)">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="6.5" r="3" stroke="#0066FF" stroke-width="1.8"/><path d="M3.5 17.5c0-3 2.9-5.5 6.5-5.5s6.5 2.5 6.5 5.5" stroke="#0066FF" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="nav-lbl" style="color:var(--blue)">Profil</div><div class="nav-dot"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const BIN_ID  = '6a255435da38895dfe94763c';
+const API_KEY = '$2a$10$S8h7ls2ubV5AYzEcVMTFMuzCZa.VwkzdPTYEcJvCi.UEHMnFQyrwa';
+const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+const HDR     = {'Content-Type':'application/json','X-Master-Key':API_KEY,'X-Bin-Meta':'false'};
+
+let currentUser = null;
+let dbData = {users:{}};
+let pollInterval = null;
+let lastTxCount = 0;
+let transferTarget = null;
+
+/* ===== DB ===== */
+async function fetchDB(){
+  const r = await fetch(BIN_URL,{headers:HDR});
+  if(!r.ok) throw new Error('fetch fail');
+  dbData = await r.json();
+  if(!dbData.users) dbData.users={};
+  return dbData;
+}
+async function saveDB(){
+  const r = await fetch(BIN_URL,{method:'PUT',headers:HDR,body:JSON.stringify(dbData)});
+  if(!r.ok) throw new Error('save fail');
+}
+function getMe(){ return currentUser ? dbData.users[currentUser]||null : null; }
+
+function fmtRp(n){
+  n=Number(n)||0;
+  if(n>=1e12) return 'Rp '+(n/1e12).toFixed(2).replace(/\.?0+$/,'')+' T';
+  if(n>=1e9)  return 'Rp '+(n/1e9).toFixed(2).replace(/\.?0+$/,'')+' M';
+  if(n>=1e6)  return 'Rp '+(n/1e6).toFixed(2).replace(/\.?0+$/,'')+' jt';
+  return 'Rp '+n.toLocaleString('id-ID');
+}
+function nowStr(){
+  const d=new Date();
+  return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' '+
+         d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+}
+function genTxId(){
+  return 'TRX'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
+}
+function initials(name){ return (name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+
+/* ===== PAGES ===== */
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function backToHome(){ navTo(0); }
+function goTransfer(){
+  showPage('pageTransfer');
+  document.getElementById('tfSearch').value='';
+  document.getElementById('tfAmount').value='';
+  document.getElementById('tfNote').value='';
+  document.getElementById('foundUser').classList.remove('show');
+  document.getElementById('notFound').classList.remove('show');
+  transferTarget=null;
+}
+
+function navTo(i){
+  const pages=['pageHome','pageHistory','pageNotif','pageProfile'];
+  showPage(pages[i]);
+  document.querySelectorAll('.bottom-nav').forEach(nav=>{
+    nav.querySelectorAll('.nav-item').forEach((item,j)=>{
+      item.classList.toggle('active',j===i);
+      const lbl=item.querySelector('.nav-lbl');
+      if(lbl) lbl.style.color=j===i?'var(--blue)':'#94A3B8';
+    });
+  });
+  if(i===0) refreshHome();
+  if(i===1) renderHistory('all');
+  if(i===2) renderNotif();
+  if(i===3) refreshProfile();
+}
+
+/* ===== AUTH ===== */
+async function doRegister(){
+  const name=document.getElementById('regName').value.trim();
+  const id=document.getElementById('regId').value.trim().toLowerCase();
+  const pin=document.getElementById('regPin').value.trim();
+  const err=document.getElementById('regErr');
+  const btn=document.getElementById('regBtn');
+  if(!name){showErr(err,'Nama tidak boleh kosong');return}
+  if(id.length<4){showErr(err,'ID minimal 4 karakter');return}
+  if(pin.length<4){showErr(err,'PIN minimal 4 digit');return}
+  btn.disabled=true; btn.textContent='Mendaftar...';
+  try{
+    await fetchDB();
+    if(dbData.users[id]){showErr(err,'ID sudah digunakan');btn.disabled=false;btn.textContent='Buat Akun';return}
+    err.classList.remove('show');
+    dbData.users[id]={name,id,pin,balance:0,transactions:[],notifications:[]};
+    await saveDB();
+    currentUser=id; localStorage.setItem('dk_session',id);
+    enterApp();
+  }catch(e){showErr(err,'Gagal terhubung ke server');btn.disabled=false;btn.textContent='Buat Akun'}
+}
+
+async function doLogin(){
+  const id=document.getElementById('loginId').value.trim().toLowerCase();
+  const pin=document.getElementById('loginPin').value.trim();
+  const err=document.getElementById('loginErr');
+  const btn=document.getElementById('loginBtn');
+  btn.disabled=true; btn.textContent='Masuk...';
+  try{
+    await fetchDB();
+    if(!dbData.users[id]){showErr(err,'ID tidak ditemukan');btn.disabled=false;btn.textContent='Masuk';return}
+    if(dbData.users[id].pin!==pin){showErr(err,'PIN salah');btn.disabled=false;btn.textContent='Masuk';return}
+    err.classList.remove('show');
+    currentUser=id; localStorage.setItem('dk_session',id);
+    enterApp();
+  }catch(e){showErr(err,'Gagal terhubung ke server');btn.disabled=false;btn.textContent='Masuk'}
+}
+
+function doLogout(){
+  currentUser=null; localStorage.removeItem('dk_session');
+  stopPoll(); showPage('pageLogin');
+}
+
+function enterApp(){
+  const me=getMe();
+  lastTxCount=(me.transactions||[]).length;
+  refreshHome(); showPage('pageHome'); navTo(0);
+  showToast('blue','Selamat datang!','Halo '+me.name+'! 👋');
+  startPoll();
+}
+function showErr(el,msg){el.textContent=msg;el.classList.add('show')}
+
+/* ===== POLL ===== */
+function startPoll(){
+  stopPoll();
+  pollInterval=setInterval(async()=>{
+    if(!currentUser)return;
+    try{
+      await fetchDB();
+      const me=getMe(); if(!me)return;
+      const newCount=(me.transactions||[]).length;
+      if(newCount>lastTxCount){
+        const newTxs=me.transactions.slice(lastTxCount);
+        newTxs.forEach(tx=>{
+          if(tx.type==='in'){
+            playNotifSound();
+            showToast('green','Transfer Masuk! 🎉','+'+fmtRp(tx.amount)+' dari '+tx.desc.replace('Transfer dari ',''));
+            updateNotifBadge();
+          }
+        });
+        lastTxCount=newCount;
+        if(document.getElementById('pageHome').classList.contains('active')) refreshHome();
+      }
+    }catch(e){}
+  },5000);
+}
+function stopPoll(){ if(pollInterval){clearInterval(pollInterval);pollInterval=null} }
+
+function playNotifSound(){
+  try{
+    const audio=document.getElementById('notifSound');
+    audio.currentTime=0; audio.play().catch(()=>{});
+  }catch(e){}
+}
+
+/* ===== HOME ===== */
+function refreshHome(){
+  const me=getMe(); if(!me)return;
+  document.getElementById('homeUserName').textContent=me.name;
+  document.getElementById('homeUserId').textContent='@'+me.id;
+  const balEl=document.getElementById('homeBalance');
+  balEl.textContent=fmtRp(me.balance);
+  balEl.classList.add('pop');
+  setTimeout(()=>balEl.classList.remove('pop'),500);
+  const txs=(me.transactions||[]).slice().reverse().slice(0,5);
+  const list=document.getElementById('homeTxList');
+  if(!txs.length){list.innerHTML='<div class="tx-empty">Belum ada transaksi.<br>Isi saldo dulu yuk! 💸</div>';return}
+  list.innerHTML=txs.map(txHTML).join('');
+  updateNotifBadge();
+}
+
+function txHTML(t){
+  const type=t.type;
+  const sign=type==='out'?'-':'+';
+  const icoSvg=type==='out'
+    ?`<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12M10 4l5 5-5 5" stroke="#FF3B30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    :type==='topup'
+    ?`<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="#0066FF" stroke-width="2" stroke-linecap="round"/></svg>`
+    :`<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M15 9H3M8 4l-5 5 5 5" stroke="#00C853" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return`<div class="tx-item"><div class="tx-ico ${type}">${icoSvg}</div><div class="tx-info"><div class="tx-name">${t.desc}</div><div class="tx-time">${t.time}</div></div><div class="tx-amt ${type}">${sign}${fmtRp(t.amount)}</div></div>`;
+}
+
+function updateNotifBadge(){
+  const me=getMe(); if(!me)return;
+  const unread=(me.notifications||[]).filter(n=>n.unread).length;
+  const badge=document.getElementById('notifBadge');
+  if(badge){badge.textContent=unread>9?'9+':unread;badge.classList.toggle('show',unread>0)}
+}
+
+/* ===== TOPUP ===== */
+function showTopupModal(){document.getElementById('topupModal').classList.add('show');document.getElementById('topupVal').value=''}
+function closeTopupModal(e){if(e.target===document.getElementById('topupModal'))document.getElementById('topupModal').classList.remove('show')}
+function setTopupVal(v){document.getElementById('topupVal').value=v}
+
+async function doTopup(){
+  const amt=parseInt(document.getElementById('topupVal').value);
+  if(!amt||amt<=0){alert('Masukkan nominal!');return}
+  const btn=document.getElementById('topupBtn');
+  btn.disabled=true; btn.innerHTML='Memproses...';
+  try{
+    await fetchDB();
+    const me=dbData.users[currentUser];
+    me.balance=(me.balance||0)+amt;
+    me.transactions=me.transactions||[];
+    me.transactions.push({type:'topup',desc:'Isi Saldo',amount:amt,time:nowStr()});
+    await saveDB();
+    lastTxCount=me.transactions.length;
+    document.getElementById('topupModal').classList.remove('show');
+    refreshHome();
+    showToast('blue','Saldo Ditambahkan!','+'+fmtRp(amt)+' masuk!');
+    // Show success
+    showSuccessTopup(amt);
+  }catch(e){alert('Gagal. Coba lagi.')}
+  btn.disabled=false;
+  btn.innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg> Tambah Saldo`;
+}
+
+function showSuccessTopup(amt){
+  document.getElementById('successCheck').innerHTML=`
+    <svg width="96" height="96" viewBox="0 0 96 96" fill="none">
+      <circle cx="48" cy="48" r="48" fill="#EBF2FF"/>
+      <circle cx="48" cy="48" r="36" fill="#0066FF"/>
+      <path d="M32 48l12 12 20-20" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  document.getElementById('successLabel').textContent='ISI SALDO BERHASIL';
+  document.getElementById('successTitle').textContent='Saldo Ditambahkan!';
+  document.getElementById('successAmount').textContent=fmtRp(amt);
+  document.getElementById('successDetail').innerHTML=`
+    <div class="detail-row"><span class="detail-key">Status</span><span class="detail-val green">Berhasil</span></div>
+    <div class="detail-row"><span class="detail-key">Nominal</span><span class="detail-val blue">${fmtRp(amt)}</span></div>
+    <div class="detail-row"><span class="detail-key">Waktu</span><span class="detail-val">${nowStr()}</span></div>`;
+  document.getElementById('successOverlay').classList.add('show');
+}
+
+/* ===== TRANSFER ===== */
+async function searchUser(){
+  const q=document.getElementById('tfSearch').value.trim().toLowerCase();
+  const fu=document.getElementById('foundUser');
+  const nf=document.getElementById('notFound');
+  fu.classList.remove('show'); nf.classList.remove('show'); transferTarget=null;
+  if(!q)return;
+  if(q===currentUser){nf.textContent='Tidak bisa transfer ke diri sendiri';nf.classList.add('show');return}
+  try{
+    await fetchDB();
+    if(dbData.users[q]){
+      const u=dbData.users[q]; transferTarget=q;
+      document.getElementById('foundAvatar').textContent=initials(u.name);
+      document.getElementById('foundName').textContent=u.name;
+      document.getElementById('foundIdTxt').textContent='@'+u.id;
+      fu.classList.add('show');
+    }else{
+      nf.textContent='Pengguna @'+q+' tidak ditemukan';
+      nf.classList.add('show');
+    }
+  }catch(e){nf.textContent='Gagal terhubung ke server';nf.classList.add('show')}
+}
+
+function setTfAmt(v){document.getElementById('tfAmount').value=v}
+
+async function doTransfer(){
+  if(!transferTarget){alert('Cari penerima dulu!');return}
+  const amt=parseInt(document.getElementById('tfAmount').value);
+  if(!amt||amt<=0){alert('Masukkan nominal!');return}
+  const btn=document.getElementById('tfBtn');
+  btn.disabled=true; btn.innerHTML='Mengirim...';
+  try{
+    await fetchDB();
+    const me=dbData.users[currentUser];
+    if(amt>me.balance){alert('Saldo tidak cukup!\nSaldo kamu: '+fmtRp(me.balance));btn.disabled=false;btn.innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12M10 4l5 5-5 5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Kirim Transfer`;return}
+    const note=document.getElementById('tfNote').value.trim();
+    const target=dbData.users[transferTarget];
+    const txId=genTxId();
+    const time=nowStr();
+    // deduct sender
+    me.balance-=amt;
+    me.transactions=me.transactions||[];
+    me.transactions.push({type:'out',desc:'Transfer ke '+target.name,amount:amt,time,txId});
+    // add receiver
+    target.balance=(target.balance||0)+amt;
+    target.transactions=target.transactions||[];
+    target.transactions.push({type:'in',desc:'Transfer dari '+me.name,amount:amt,time,txId});
+    target.notifications=target.notifications||[];
+    target.notifications.push({title:'Transfer Masuk!',msg:me.name+' mengirim '+fmtRp(amt)+(note?' — "'+note+'"':''),time,unread:true,type:'in'});
+    lastTxCount=me.transactions.length;
+    await saveDB();
+
+    // Show success screen
+    showSuccessTransfer(amt, target.name, '@'+target.id, txId, time, note);
+    backToHome();
+    refreshHome();
+  }catch(e){
+    alert('Gagal transfer. Coba lagi.');
+    btn.disabled=false;
+    btn.innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9h12M10 4l5 5-5 5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Kirim Transfer`;
+  }
+}
+
+function showSuccessTransfer(amt, toName, toId, txId, time, note){
+  document.getElementById('successCheck').innerHTML=`
+    <svg width="96" height="96" viewBox="0 0 96 96" fill="none">
+      <circle cx="48" cy="48" r="48" fill="#E8F8EE"/>
+      <circle cx="48" cy="48" r="36" fill="#00C853"/>
+      <path d="M30 48l14 14 22-22" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  document.getElementById('successLabel').textContent='TRANSFER BERHASIL';
+  document.getElementById('successTitle').textContent='Uang Terkirim!';
+  document.getElementById('successAmount').textContent=fmtRp(amt);
+  document.getElementById('successDetail').innerHTML=`
+    <div class="detail-row"><span class="detail-key">Status</span><span class="detail-val green">Berhasil Terkirim</span></div>
+    <div class="detail-row"><span class="detail-key">Terkirim ke</span><span class="detail-val">${toName}</span></div>
+    <div class="detail-row"><span class="detail-key">ID Penerima</span><span class="detail-val blue">${toId}</span></div>
+    <div class="detail-row"><span class="detail-key">Jumlah</span><span class="detail-val blue">${fmtRp(amt)}</span></div>
+    ${note?`<div class="detail-row"><span class="detail-key">Catatan</span><span class="detail-val">${note}</span></div>`:''}
+    <div class="detail-row"><span class="detail-key">Waktu</span><span class="detail-val">${time}</span></div>
+    <div class="detail-row"><span class="detail-key">ID Transaksi</span><span class="detail-val" style="font-size:11px;color:var(--sub)">${txId}</span></div>`;
+  document.getElementById('successOverlay').classList.add('show');
+}
+
+function closeSuccess(){
+  document.getElementById('successOverlay').classList.remove('show');
+  refreshHome();
+}
+
+/* ===== SIMULATE RECEIVE ===== */
+async function simulateReceive(){
+  const names=['Budi Santoso','Rina Marlina','Agus Taufik','Siti Rahma','Deni Kurnia'];
+  const amts=[50000,100000,250000,500000,1000000,2500000];
+  const name=names[Math.floor(Math.random()*names.length)];
+  const amt=amts[Math.floor(Math.random()*amts.length)];
+  try{
+    await fetchDB();
+    const me=dbData.users[currentUser];
+    me.balance=(me.balance||0)+amt;
+    me.transactions=me.transactions||[];
+    me.transactions.push({type:'in',desc:'Transfer dari '+name,amount:amt,time:nowStr(),txId:genTxId()});
+    me.notifications=me.notifications||[];
+    me.notifications.push({title:'Transfer Masuk!',msg:name+' mengirim '+fmtRp(amt)+' ke kamu',time:nowStr(),unread:true,type:'in'});
+    lastTxCount=me.transactions.length;
+    await saveDB();
+    refreshHome();
+    playNotifSound();
+    showToast('green',name+' kirim uang! 🎉','+'+fmtRp(amt)+' masuk ke saldo kamu');
+  }catch(e){alert('Gagal. Coba lagi.')}
+}
+
+/* ===== HISTORY ===== */
+function renderHistory(filter){
+  const me=getMe(); if(!me)return;
+  let txs=(me.transactions||[]).slice().reverse();
+  if(filter!=='all') txs=txs.filter(t=>t.type===filter);
+  const list=document.getElementById('histList');
+  if(!txs.length){list.innerHTML='<div class="tx-empty">Tidak ada transaksi.</div>';return}
+  list.innerHTML='<div class="tx-list" style="padding:0 0 24px">'+txs.map(txHTML).join('')+'</div>';
+}
+function filterTx(f,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderHistory(f);
+}
+
+/* ===== NOTIF ===== */
+async function renderNotif(){
+  const me=getMe(); if(!me)return;
+  const notifs=(me.notifications||[]).slice().reverse();
+  try{
+    await fetchDB();
+    dbData.users[currentUser].notifications=(dbData.users[currentUser].notifications||[]).map(n=>({...n,unread:false}));
+    await saveDB();
+  }catch(e){}
+  const badge=document.getElementById('notifBadge');
+  if(badge) badge.classList.remove('show');
+  const wrap=document.getElementById('notifListWrap');
+  if(!notifs.length){wrap.innerHTML='<div class="tx-empty">Belum ada notifikasi.</div>';return}
+  wrap.innerHTML=notifs.map(n=>`
+    <div class="notif-item ${n.unread?'unread':''}">
+      <div class="notif-ico" style="background:${n.type==='in'?'#E8F8EE':'#EBF2FF'}">
+        ${n.type==='in'
+          ?`<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M15 9H3M8 4l-5 5 5 5" stroke="#00C853" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+          :`<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="#0066FF" stroke-width="2" stroke-linecap="round"/></svg>`}
+      </div>
+      <div><div class="notif-title">${n.title}</div><div class="notif-msg">${n.msg}</div><div class="notif-time">${n.time}</div></div>
+    </div>`).join('');
+}
+
+/* ===== PROFILE ===== */
+function refreshProfile(){
+  const me=getMe(); if(!me)return;
+  document.getElementById('profileAv').textContent=initials(me.name);
+  document.getElementById('profileName').textContent=me.name;
+  document.getElementById('profileIdBadge').textContent='@'+me.id;
+  document.getElementById('profileBal').textContent=fmtRp(me.balance);
+}
+function copyId(){
+  const me=getMe(); if(!me)return;
+  navigator.clipboard&&navigator.clipboard.writeText(me.id);
+  showToast('blue','ID Disalin!','@'+me.id+' tersalin ke clipboard');
+}
+async function refreshData(){
+  try{await fetchDB();refreshHome();refreshProfile();showToast('green','Berhasil!','Data diperbarui')}
+  catch(e){showToast('red','Gagal','Tidak bisa terhubung ke server')}
+}
+
+/* ===== TOAST ===== */
+function showToast(color,title,msg){
+  const bgMap={green:'#052E16',blue:'#172554',red:'#450A0A'};
+  const icoMap={
+    green:`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" fill="#00C853"/><path d="M6 10l3 3 5-5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    blue:`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="4" width="16" height="12" rx="2.5" fill="#0066FF"/><path d="M2 8h16" stroke="white" stroke-width="1.5"/><circle cx="6" cy="13" r="1.5" fill="white"/></svg>`,
+    red:`<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" fill="#FF3B30"/><path d="M10 6v4M10 13.5v.5" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>`
+  };
+  const t=document.getElementById('toast');
+  t.style.background=bgMap[color]||'#1E293B';
+  document.getElementById('toastIco').innerHTML=icoMap[color]||icoMap.blue;
+  document.getElementById('toastTitle').textContent=title;
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+/* ===== INIT ===== */
+(async function init(){
+  try{
+    await fetchDB();
+    const session=localStorage.getItem('dk_session');
+    if(session&&dbData.users[session]){
+      currentUser=session;
+      lastTxCount=(dbData.users[session].transactions||[]).length;
+      enterApp();
+    }else{
+      showPage('pageLogin');
+    }
+  }catch(e){
+    showPage('pageLogin');
+    setTimeout(()=>showToast('red','Koneksi Gagal','Periksa internet kamu'),600);
+  }
+  const ls=document.getElementById('loadingScreen');
+  ls.style.opacity='0';
+  setTimeout(()=>ls.style.display='none',450);
+})();
+</script>
+</body>
+</html>
